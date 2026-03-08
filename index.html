@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thời Khóa Biểu</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --cream: #f5f0e8;
+  --paper: #fffdf8;
+  --ink: #1a1208;
+  --ink2: #3d3420;
+  --muted: #9c8e78;
+  --border: #e2d9c8;
+  --morning: #f59e0b;
+  --afternoon: #e05b3a;
+  --evening: #4f46e5;
+  --morning-bg: #fffbeb;
+  --afternoon-bg: #fff5f2;
+  --evening-bg: #f0f0ff;
+  --morning-border: #fde68a;
+  --afternoon-border: #fecaca;
+  --evening-border: #c7d2fe;
+}
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--cream);
+  color: var(--ink);
+  min-height: 100vh;
+  padding: 0;
+  overflow-x: hidden;
+}
+
+/* Subtle paper texture */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image:
+    url("data:image/svg+xml,%3Csvg width='200' height='200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none; z-index: 0;
+}
+
+.app {
+  position: relative; z-index: 1;
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 40px 24px 80px;
+}
+
+/* Header */
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 40px;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.header-left h1 {
+  font-family: 'Instrument Serif', serif;
+  font-size: clamp(2rem, 5vw, 3rem);
+  line-height: 1;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+.header-left h1 em {
+  font-style: italic;
+  color: var(--muted);
+}
+.header-left .subtitle {
+  margin-top: 8px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+/* Backup bar */
+.backup-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 6px 10px;
+  margin-bottom: 28px;
+  flex-wrap: wrap;
+}
+.backup-label {
+  font-size: 0.72rem;
+  color: var(--muted);
+  font-weight: 500;
+  margin-right: 4px;
+}
+.bk-btn {
+  display: flex; align-items: center; gap: 5px;
+  background: var(--cream);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 5px 12px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink2);
+  cursor: pointer;
+  transition: all .2s;
+}
+.bk-btn:hover { border-color: var(--ink); background: var(--ink); color: var(--cream); }
+.bk-btn.import:hover { border-color: var(--evening); background: var(--evening); color: white; }
+.bk-sep { width: 1px; height: 18px; background: var(--border); }
+.backup-status {
+  font-size: 0.7rem;
+  color: var(--muted);
+  margin-left: auto;
+  font-style: italic;
+}
+.toast {
+  position: fixed;
+  bottom: 100px; left: 50%; transform: translateX(-50%) translateY(10px);
+  background: var(--ink); color: var(--cream);
+  border-radius: 10px; padding: 10px 20px;
+  font-size: 0.82rem; font-weight: 500;
+  opacity: 0; pointer-events: none;
+  transition: all .3s;
+  z-index: 200; white-space: nowrap;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* Day picker */
+.day-strip {
+  display: flex;
+  gap: 6px;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 6px;
+}
+.day-btn {
+  border: none; background: none;
+  border-radius: 10px;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--muted);
+  transition: all .2s;
+  text-align: center;
+  min-width: 42px;
+}
+.day-btn:hover { background: var(--cream); color: var(--ink); }
+.day-btn.active {
+  background: var(--ink);
+  color: var(--cream);
+  font-weight: 600;
+}
+.day-btn .dname { display: block; font-size: 0.65rem; opacity: 0.7; }
+.day-btn .dnum { display: block; font-size: 1rem; font-weight: 700; margin-top: 1px; }
+.day-btn.today-marker .dnum { color: var(--morning); }
+.day-btn.active .dnum { color: inherit; }
+.has-dot {
+  display: block;
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: var(--morning);
+  margin: 3px auto 0;
+}
+
+/* Week nav */
+.week-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 28px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.week-info {
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-weight: 500;
+}
+.week-arrows { display: flex; gap: 4px; }
+.arrow-btn {
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  width: 32px; height: 32px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--muted);
+  transition: all .2s;
+}
+.arrow-btn:hover { border-color: var(--ink); color: var(--ink); }
+
+/* Section */
+.section {
+  margin-bottom: 28px;
+  animation: rise .4s ease both;
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.section-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  flex-shrink: 0;
+}
+.section-label {
+  font-family: 'Instrument Serif', serif;
+  font-size: 1.25rem;
+  color: var(--ink2);
+  letter-spacing: -0.01em;
+}
+.section-line {
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+.section-add {
+  background: none; border: none;
+  font-size: 18px; cursor: pointer;
+  color: var(--muted); opacity: 0.6;
+  transition: opacity .2s;
+  line-height: 1;
+}
+.section-add:hover { opacity: 1; }
+
+/* Entry card */
+.entry {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--paper);
+  margin-bottom: 8px;
+  overflow: hidden;
+  transition: box-shadow .2s, transform .2s;
+  position: relative;
+}
+.entry:hover { box-shadow: 0 4px 20px rgba(0,0,0,0.07); transform: translateY(-1px); }
+
+.entry-accent {
+  width: 5px;
+  flex-shrink: 0;
+}
+.morning .entry-accent { background: var(--morning); }
+.afternoon .entry-accent { background: var(--afternoon); }
+.evening .entry-accent { background: var(--evening); }
+
+.entry-time {
+  padding: 16px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 90px;
+  border-right: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.time-start {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.time-sep {
+  width: 18px; height: 1px;
+  background: var(--muted);
+  margin: 4px 0;
+  align-self: flex-end;
+}
+.time-end {
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.time-dur {
+  font-size: 0.65rem;
+  color: var(--muted);
+  margin-top: 4px;
+  background: var(--cream);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
+.entry-body {
+  flex: 1;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+.entry-text { flex: 1; }
+.entry-name {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.3;
+}
+.entry-note {
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-top: 3px;
+  font-style: italic;
+}
+.entry-tag {
+  display: inline-block;
+  font-size: 0.65rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 20px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.morning .entry-tag { background: var(--morning-border); color: #92400e; }
+.afternoon .entry-tag { background: var(--afternoon-border); color: #991b1b; }
+.evening .entry-tag { background: var(--evening-border); color: #3730a3; }
+
+/* now indicator */
+.entry.is-now {
+  border-color: transparent;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.entry.is-now .now-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: var(--ink);
+  margin-top: 5px;
+}
+.now-pulse {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--ink);
+  animation: nowpulse 1.4s infinite;
+}
+@keyframes nowpulse {
+  0%,100% { opacity:1; transform:scale(1); }
+  50% { opacity:0.3; transform:scale(0.7); }
+}
+
+.progress-strip {
+  height: 2px;
+  background: var(--border);
+  margin-top: 7px;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.progress-fill { height: 100%; background: var(--ink); border-radius: 2px; transition: width .6s; }
+
+.entry-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 10px 10px 0;
+  opacity: 0;
+  transition: opacity .2s;
+}
+.entry:hover .entry-actions { opacity: 1; }
+.act-btn {
+  background: none; border: none;
+  font-size: 13px; cursor: pointer;
+  width: 28px; height: 28px;
+  border-radius: 7px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--muted);
+  transition: all .15s;
+}
+.act-btn:hover { background: var(--cream); color: var(--ink); }
+.act-btn.del:hover { background: #fee2e2; color: var(--afternoon); }
+
+/* Empty */
+.empty {
+  text-align: center;
+  padding: 32px 20px;
+  border: 1.5px dashed var(--border);
+  border-radius: 14px;
+  color: var(--muted);
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: border-color .2s;
+}
+.empty:hover { border-color: var(--ink); }
+.empty-icon { font-size: 1.8rem; margin-bottom: 8px; }
+
+/* Add button */
+.btn-add-global {
+  position: fixed;
+  bottom: 32px; right: 32px;
+  width: 52px; height: 52px;
+  background: var(--ink);
+  color: var(--cream);
+  border: none; border-radius: 50%;
+  font-size: 24px;
+  cursor: pointer;
+  box-shadow: 0 4px 20px rgba(26,18,8,0.25);
+  display: flex; align-items: center; justify-content: center;
+  transition: transform .2s, box-shadow .2s;
+  z-index: 50;
+}
+.btn-add-global:hover { transform: scale(1.1) rotate(90deg); box-shadow: 0 8px 28px rgba(26,18,8,0.3); }
+
+/* Modal */
+.overlay {
+  position: fixed; inset: 0;
+  background: rgba(26,18,8,0.5);
+  backdrop-filter: blur(4px);
+  z-index: 100;
+  display: flex; align-items: flex-end; justify-content: center;
+  padding: 0;
+  opacity: 0; pointer-events: none;
+  transition: opacity .25s;
+}
+.overlay.open { opacity: 1; pointer-events: all; }
+
+@media (min-width: 600px) {
+  .overlay { align-items: center; padding: 20px; }
+  .modal { border-radius: 20px !important; max-height: 90vh !important; }
+}
+
+.modal {
+  background: var(--paper);
+  border-radius: 20px 20px 0 0;
+  padding: 28px 24px 36px;
+  width: 100%; max-width: 480px;
+  max-height: 95vh;
+  overflow-y: auto;
+  transform: translateY(30px);
+  transition: transform .3s cubic-bezier(.22,.68,0,1.2);
+}
+.overlay.open .modal { transform: translateY(0); }
+
+.modal-handle {
+  width: 36px; height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  margin: 0 auto 22px;
+}
+@media (min-width: 600px) { .modal-handle { display: none; } }
+
+.modal h2 {
+  font-family: 'Instrument Serif', serif;
+  font-size: 1.4rem;
+  margin-bottom: 22px;
+  color: var(--ink);
+}
+
+.fgroup { margin-bottom: 16px; }
+.fgroup label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin-bottom: 7px;
+}
+.fgroup input, .fgroup textarea, .fgroup select {
+  width: 100%;
+  background: var(--cream);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--ink);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.9rem;
+  padding: 10px 14px;
+  outline: none;
+  transition: border-color .2s;
+  resize: none;
+}
+.fgroup input:focus, .fgroup textarea:focus, .fgroup select:focus {
+  border-color: var(--ink);
+}
+.fgroup select option { background: var(--paper); }
+.frow { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+.modal-btns { display: flex; gap: 10px; margin-top: 22px; }
+.mbtn-cancel {
+  flex: 1;
+  background: var(--cream); border: 1px solid var(--border);
+  border-radius: 10px; color: var(--muted);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.88rem; font-weight: 600;
+  padding: 12px; cursor: pointer;
+  transition: all .2s;
+}
+.mbtn-cancel:hover { border-color: var(--muted); color: var(--ink); }
+.mbtn-save {
+  flex: 2;
+  background: var(--ink); border: none;
+  border-radius: 10px; color: var(--cream);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.88rem; font-weight: 600;
+  padding: 12px; cursor: pointer;
+  transition: opacity .2s;
+}
+.mbtn-save:hover { opacity: 0.85; }
+
+/* Section colors in select */
+option[value="morning"] { color: #92400e; }
+option[value="afternoon"] { color: #991b1b; }
+option[value="evening"] { color: #3730a3; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="header">
+    <div class="header-left">
+      <h1>Thời Khóa<br><em>Biểu</em></h1>
+      <p class="subtitle" id="today-label"></p>
+    </div>
+    <div>
+      <div class="day-strip" id="day-strip"></div>
+    </div>
+  </div>
+
+  <!-- Backup bar -->
+  <div class="backup-bar">
+    <span class="backup-label">💾 Dữ liệu:</span>
+    <button class="bk-btn" onclick="exportData()">⬇ Xuất file backup</button>
+    <div class="bk-sep"></div>
+    <button class="bk-btn import" onclick="document.getElementById('import-input').click()">⬆ Nhập backup</button>
+    <input type="file" id="import-input" accept=".json" style="display:none" onchange="importData(event)" />
+    <span class="backup-status" id="backup-status"></span>
+  </div>
+
+  <div class="week-row">
+    <span class="week-info" id="week-info"></span>
+    <div class="week-arrows">
+      <button class="arrow-btn" onclick="changeWeek(-1)">‹</button>
+      <button class="arrow-btn" onclick="changeWeek(1)">›</button>
+    </div>
+  </div>
+
+  <div id="schedule-area"></div>
+</div>
+
+<button class="btn-add-global" onclick="openModal()" title="Thêm tiết học">+</button>
+
+<!-- Modal -->
+<div class="overlay" id="overlay" onclick="outsideClose(event)">
+  <div class="modal" id="modal">
+    <div class="modal-handle"></div>
+    <h2 id="modal-title">Thêm tiết học</h2>
+
+    <div class="fgroup">
+      <label>Tên hoạt động</label>
+      <input type="text" id="f-name" placeholder="Vd: Ôn bài môn Toán..." />
+    </div>
+    <div class="fgroup">
+      <label>Buổi</label>
+      <select id="f-section">
+        <option value="morning">🌤 Sáng</option>
+        <option value="afternoon">☀️ Chiều</option>
+        <option value="evening">🌙 Tối</option>
+      </select>
+    </div>
+    <div class="frow">
+      <div class="fgroup">
+        <label>Bắt đầu</label>
+        <input type="time" id="f-start" value="08:00" />
+      </div>
+      <div class="fgroup">
+        <label>Kết thúc</label>
+        <input type="time" id="f-end" value="10:00" />
+      </div>
+    </div>
+    <div class="fgroup">
+      <label>Ghi chú (tùy chọn)</label>
+      <textarea id="f-note" rows="2" placeholder="Vd: Listening + từ vựng..."></textarea>
+    </div>
+
+    <div class="modal-btns">
+      <button class="mbtn-cancel" onclick="closeModal()">Hủy</button>
+      <button class="mbtn-save" onclick="saveEntry()">Lưu lại ✓</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DAYS_VI = ['CN','T2','T3','T4','T5','T6','T7'];
+const DAYS_FULL = ['Chủ Nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
+const SECTIONS = {
+  morning:   { label: 'Sáng',  icon: '🌤', range: [5, 12] },
+  afternoon: { label: 'Chiều', icon: '☀️', range: [12, 18] },
+  evening:   { label: 'Tối',   icon: '🌙', range: [18, 24] },
+};
+
+// Data keyed by "YYYY-MM-DD" so each calendar day is independent
+let data = JSON.parse(localStorage.getItem('tkb3') || 'null') || {};
+let selectedDayIndex = new Date().getDay(); // 0-6, index within current week view
+let weekOffset = 0;
+let editId = null;
+
+// Get "YYYY-MM-DD" string for a Date object
+function dateKey(d) {
+  return d.toISOString().slice(0, 10);
+}
+
+// Get the Date object for currently selected day
+function selectedDate() {
+  return getWeekDates()[selectedDayIndex];
+}
+
+function currentKey() {
+  return dateKey(selectedDate());
+}
+
+function save() { localStorage.setItem('tkb3', JSON.stringify(data)); updateBackupStatus(); }
+
+function toMin(t) { const [h,m] = t.split(':').map(Number); return h*60+m; }
+function durStr(s, e) {
+  const m = toMin(e) - toMin(s);
+  if (m <= 0) return '';
+  const h = Math.floor(m/60), mn = m%60;
+  return h ? (mn ? `${h}g${mn}p` : `${h} giờ`) : `${mn} phút`;
+}
+
+function getWeekStart() {
+  const now = new Date();
+  const d = new Date(now);
+  d.setHours(0,0,0,0);
+  d.setDate(now.getDate() - now.getDay() + weekOffset * 7);
+  return d;
+}
+function getWeekDates() {
+  const s = getWeekStart();
+  return Array.from({length:7},(_,i)=>{ const d=new Date(s); d.setDate(s.getDate()+i); return d; });
+}
+
+function todayKey() {
+  const t = new Date(); t.setHours(0,0,0,0);
+  return dateKey(t);
+}
+function isSelectedToday() {
+  return currentKey() === todayKey();
+}
+function nowMin() {
+  const n = new Date(); return n.getHours()*60 + n.getMinutes();
+}
+function isNowIn(start, end) {
+  const nm = nowMin();
+  return nm >= toMin(start) && nm < toMin(end);
+}
+function progress(start, end) {
+  return Math.min(100, Math.max(0, (nowMin()-toMin(start))/(toMin(end)-toMin(start))*100));
+}
+
+function renderDayStrip() {
+  const dates = getWeekDates();
+  const tKey = todayKey();
+  const el = document.getElementById('day-strip');
+  el.innerHTML = dates.map((d,i) => {
+    const isToday = dateKey(d) === tKey;
+    const isActive = i === selectedDayIndex;
+    const hasEntries = (data[dateKey(d)] || []).length > 0;
+    return `
+    <button class="day-btn${isActive?' active':''}${isToday?' today-marker':''}" onclick="selectDay(${i})">
+      <span class="dname">${DAYS_VI[i]}</span>
+      <span class="dnum">${d.getDate()}</span>
+      ${hasEntries && !isActive ? `<span class="has-dot"></span>` : ''}
+    </button>`;
+  }).join('');
+}
+
+function renderWeekInfo() {
+  const dates = getWeekDates();
+  const fmt = d => d.toLocaleDateString('vi-VN',{day:'numeric',month:'numeric'});
+  document.getElementById('week-info').textContent =
+    weekOffset === 0 ? `Tuần này · ${fmt(dates[0])} – ${fmt(dates[6])}`
+    : weekOffset < 0 ? `${Math.abs(weekOffset)} tuần trước · ${fmt(dates[0])} – ${fmt(dates[6])}`
+    : `${weekOffset} tuần sau · ${fmt(dates[0])} – ${fmt(dates[6])}`;
+  document.getElementById('today-label').textContent =
+    new Date().toLocaleDateString('vi-VN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+}
+
+function renderSchedule() {
+  const key = currentKey();
+  const entries = (data[key] || []).slice().sort((a,b)=>toMin(a.start)-toMin(b.start));
+  const isTodayFlag = isSelectedToday();
+  const area = document.getElementById('schedule-area');
+
+  const bySection = { morning:[], afternoon:[], evening:[] };
+  entries.forEach(e => { if (bySection[e.section]) bySection[e.section].push(e); });
+
+  const html = Object.entries(SECTIONS).map(([secKey, sec], si) => {
+    const items = bySection[secKey];
+    const cards = items.length === 0
+      ? `<div class="empty" onclick="openModal('${secKey}')"><div class="empty-icon">${sec.icon}</div>Chưa có gì — nhấn để thêm</div>`
+      : items.map((e, idx) => {
+          const nowFlag = isTodayFlag && isNowIn(e.start, e.end);
+          const pct = nowFlag ? progress(e.start, e.end) : 0;
+          const dur = durStr(e.start, e.end);
+          return `
+          <div class="entry ${secKey}${nowFlag ? ' is-now' : ''}" style="animation-delay:${(si*0.1+idx*0.06)}s">
+            <div class="entry-accent"></div>
+            <div class="entry-time">
+              <span class="time-start">${e.start}</span>
+              <div class="time-sep"></div>
+              <span class="time-end">${e.end}</span>
+              ${dur ? `<span class="time-dur">${dur}</span>` : ''}
+            </div>
+            <div class="entry-body" onclick="openEdit('${e.id}')">
+              <div class="entry-text">
+                <div class="entry-name">${e.name}</div>
+                ${e.note ? `<div class="entry-note">${e.note}</div>` : ''}
+                ${nowFlag ? `<div class="now-label"><div class="now-pulse"></div>Đang diễn ra</div>
+                <div class="progress-strip"><div class="progress-fill" style="width:${pct}%"></div></div>` : ''}
+              </div>
+            </div>
+            <div class="entry-actions">
+              <button class="act-btn" onclick="openEdit('${e.id}')" title="Sửa">✏️</button>
+              <button class="act-btn del" onclick="delEntry('${e.id}')" title="Xóa">✕</button>
+            </div>
+          </div>`;
+        }).join('');
+
+    return `
+    <div class="section" style="animation-delay:${si*0.08}s">
+      <div class="section-header">
+        <div class="section-dot" style="background:var(--${secKey})"></div>
+        <span class="section-label">${sec.icon} ${sec.label}</span>
+        <div class="section-line"></div>
+        <button class="section-add" onclick="openModal('${secKey}')" title="Thêm vào buổi ${sec.label}">＋</button>
+      </div>
+      ${cards}
+    </div>`;
+  }).join('');
+
+  area.innerHTML = html;
+}
+
+function render() {
+  renderDayStrip();
+  renderWeekInfo();
+  renderSchedule();
+}
+
+function selectDay(i) { selectedDayIndex = i; render(); }
+function changeWeek(dir) { weekOffset += dir; render(); }
+
+// Modal
+function openModal(section = 'morning') {
+  editId = null;
+  document.getElementById('modal-title').textContent = 'Thêm tiết học';
+  document.getElementById('f-name').value = '';
+  document.getElementById('f-section').value = section;
+  document.getElementById('f-start').value = section==='morning'?'08:00':section==='afternoon'?'14:00':'19:00';
+  document.getElementById('f-end').value = section==='morning'?'10:00':section==='afternoon'?'16:00':'21:00';
+  document.getElementById('f-note').value = '';
+  document.getElementById('overlay').classList.add('open');
+  setTimeout(() => document.getElementById('f-name').focus(), 300);
+}
+function openEdit(id) {
+  const entry = Object.values(data).flat().find(x=>x.id==id);
+  if (!entry) return;
+  editId = id;
+  document.getElementById('modal-title').textContent = 'Chỉnh sửa';
+  document.getElementById('f-name').value = entry.name;
+  document.getElementById('f-section').value = entry.section;
+  document.getElementById('f-start').value = entry.start;
+  document.getElementById('f-end').value = entry.end;
+  document.getElementById('f-note').value = entry.note || '';
+  document.getElementById('overlay').classList.add('open');
+}
+function closeModal() { document.getElementById('overlay').classList.remove('open'); }
+function outsideClose(e) { if (e.target===document.getElementById('overlay')) closeModal(); }
+
+function saveEntry() {
+  const name = document.getElementById('f-name').value.trim();
+  const section = document.getElementById('f-section').value;
+  const start = document.getElementById('f-start').value;
+  const end = document.getElementById('f-end').value;
+  const note = document.getElementById('f-note').value.trim();
+
+  if (!name) { document.getElementById('f-name').focus(); return; }
+  if (toMin(start) >= toMin(end)) { alert('Giờ kết thúc phải sau giờ bắt đầu!'); return; }
+
+  if (editId) {
+    for (const k in data) {
+      const idx = data[k].findIndex(x=>x.id==editId);
+      if (idx !== -1) {
+        data[k][idx] = { ...data[k][idx], name, section, start, end, note };
+        break;
+      }
+    }
+  } else {
+    const key = currentKey();
+    if (!data[key]) data[key] = [];
+    data[key].push({ id: Date.now(), name, section, start, end, note });
+  }
+
+  save(); closeModal(); render();
+}
+
+function delEntry(id) {
+  if (!confirm('Xóa hoạt động này?')) return;
+  for (const k in data) { data[k] = data[k].filter(x=>x.id!=id); }
+  save(); render();
+}
+
+setInterval(render, 60000);
+render();
+updateBackupStatus();
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+function updateBackupStatus() {
+  const raw = localStorage.getItem('tkb3');
+  const el = document.getElementById('backup-status');
+  if (!raw) { el.textContent = 'Chưa có dữ liệu'; return; }
+  const parsed = JSON.parse(raw);
+  const total = Object.values(parsed).flat().length;
+  const days = Object.keys(parsed).filter(k => parsed[k].length > 0).length;
+  el.textContent = `${total} tiết · ${days} ngày đã lưu`;
+}
+
+function exportData() {
+  const raw = localStorage.getItem('tkb3') || JSON.stringify(data);
+  const blob = new Blob([raw], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const date = new Date().toLocaleDateString('vi-VN').replace(/\//g,'-');
+  a.href = url; a.download = `thoikhoabieu_${date}.json`;
+  a.click(); URL.revokeObjectURL(url);
+  showToast('✅ Đã xuất file backup thành công!');
+}
+
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error();
+      data = parsed;
+      save();
+      render();
+      updateBackupStatus();
+      showToast('✅ Đã nhập dữ liệu thành công!');
+    } catch {
+      showToast('❌ File không hợp lệ, vui lòng chọn đúng file backup!');
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+</script>
+</body>
+</html>
